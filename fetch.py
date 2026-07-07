@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 import requests
 import tldextract
 
+from grade import grade_page
 from models import ArchivedPage
 from storage import PageStore
 
@@ -140,15 +141,21 @@ def fetch_pages(
                 time.sleep(delay)
                 continue
 
+            quality = grade_page(html)
+            if quality.score < 0.5:
+                print(f"  skip (score={quality.score:.2f}) {hostname}")
+                continue
+
             key = store.save(ArchivedPage(
                 domain=hostname,
                 url=url,
                 timestamp=timestamp,
                 wayback_url=wayback_url,
                 html=html,
+                quality=quality,
             ))
             saved += 1
-            print(f"  [{saved}/{total}] {hostname} → {key}")
+            print(f"  [{saved}/{total}] {hostname} → {key} (score={quality.score:.2f})")
             time.sleep(delay)
 
     return saved

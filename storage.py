@@ -26,7 +26,8 @@ class LocalPageStore(PageStore):
         self._index_path = self.root / "index.jsonl"
 
     def _page_path(self, domain: str, timestamp: str) -> Path:
-        return self.root / domain / f"{timestamp}.html"
+        year = timestamp[:4]
+        return self.root / year / domain / f"{timestamp}.html"
 
     def save(self, page: ArchivedPage) -> str:
         path = self._page_path(page.domain, page.timestamp)
@@ -35,16 +36,18 @@ class LocalPageStore(PageStore):
 
         with self._index_path.open("a") as f:
             f.write(json.dumps({
-                "domain":      page.domain,
-                "url":         page.url,
-                "timestamp":   page.timestamp,
-                "wayback_url": page.wayback_url,
-                "html_bytes":  len(page.html),
-                "path":        str(path),
+                "domain":         page.domain,
+                "url":            page.url,
+                "timestamp":      page.timestamp,
+                "wayback_url":    page.wayback_url,
+                "html_bytes":     len(page.html),
+                "path":           str(path),
+                "quality_score":  page.quality.score if page.quality else None,
+                "quality_flags":  page.quality.flags if page.quality else [],
             }) + "\n")
 
         year = page.timestamp[:4]
-        with (self.root / f"domains_{year}.txt").open("a") as f:
+        with (self.root / year / "domains.txt").open("a") as f:
             f.write(page.domain + "\n")
 
         return str(path)
@@ -53,7 +56,7 @@ class LocalPageStore(PageStore):
         return self._page_path(domain, timestamp).exists()
 
     def visited_domains(self, year: int) -> set[str]:
-        path = self.root / f"domains_{year}.txt"
+        path = self.root / str(year) / "domains.txt"
         if not path.exists():
             return set()
         return set(path.read_text().splitlines())
